@@ -6,12 +6,19 @@
         "description": "Verbindung zur lokalen sonnenBatterie-API V2. Der Token bleibt in Home Assistant.",
         "data": {
           "host": "Lokale IP-Adresse oder Hostname",
-          "token": "API-Read-Token"
+          "token": "API-Read-Token",
+          "scan_interval": "Aktualisierungsintervall (Sekunden)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Kein unterstützter API-V2-Endpunkt erreichbar. Bitte Host, Token und Firmware prüfen."
+      "invalid_host": "Bitte eine private LAN-IP-Adresse oder einen lokalen Hostnamen eingeben.",
+      "invalid_auth": "Die API hat den Token abgelehnt. Bitte JSON API Reading prüfen.",
+      "forbidden": "Die Batterie verweigert den Zugriff auf diesen API-Endpunkt.",
+      "cannot_connect": "Batterie nicht erreichbar oder API V2 konnte nicht validiert werden."
+    },
+    "abort": {
+      "already_configured": "Diese Batterie ist bereits eingerichtet."
     }
   }
 }
