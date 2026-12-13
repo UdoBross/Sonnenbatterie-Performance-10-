@@ -1,0 +1,24 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "sonnenBatterie Local",
+        "description": "Connect to the local sonnenBatterie API v2. The token stays in Home Assistant.",
+        "data": {
+          "host": "Local IP address or hostname",
+          "token": "API read token",
+          "scan_interval": "Update interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Enter a private LAN IP address or local hostname.",
+      "invalid_auth": "The API rejected the token. Check JSON API read access.",
+      "forbidden": "The battery refused access to this API resource.",
+      "cannot_connect": "Battery unreachable or API v2 validation failed."
+    },
+    "abort": {
+      "already_configured": "This battery is already configured."
+    }
+  }
+}
