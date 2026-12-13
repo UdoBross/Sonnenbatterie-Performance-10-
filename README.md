@@ -25,7 +25,7 @@ or replace either upstream integration.
 | /api/v2/powermeter | Meter channels, phase values and kWh counters | Every update |
 | /api/v2/battery | Battery voltage/current, cell min/max, capacity, cycles, alarms | Every update |
 | /api/v2/configurations | Firmware, module count and inverter rating | At startup, then every 10 min |
-| /api/v2/latestdata | Optional controller/BMS status and status-bit groups | Every update |
+| /api/v2/latestdata | Optional controller/BMS status and status-bit groups | Every 2 min |
 | /api/v2/site/limits | Optional site limit readback | Every 10 min |
 | /api/v2/site/setpoint | Optional AC setpoint readback | Every 10 min |
 
@@ -41,11 +41,11 @@ values remain unknown; they are never replaced with zero.
 
 - Energy flow: house consumption, PV production, grid flow/import/export,
   battery AC power, charge/discharge split, USOC and RSOC.
-- Status: battery state, system status, operating mode, backup buffer,
+- Status: apparent power, timestamp, battery state, system status, operating mode, backup buffer,
   discharge permission and flow flags.
 - Inverter: PV power/current/voltage, AC current/frequency and temperature.
 - Battery: cycles, DC voltage/current, charge/discharge current limits,
-  cell temperature and voltage min/max, Ah/Wh capacity and SOH.
+  cell temperature and voltage min/max (including module min/max), Ah/Wh capacity, SOH and module nominal capacity.
 - Configuration: module count, installed capacity, inverter max power and
   software version.
 - Power meters: dynamically discovered production/consumption channels,
