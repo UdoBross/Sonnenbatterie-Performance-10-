@@ -9,6 +9,13 @@
           "token": "API-Read-Token",
           "scan_interval": "Aktualisierungsintervall (Sekunden)"
         }
+      },
+      "reauth_confirm": {
+        "title": "sonnenBatterie API-Token erneuern",
+        "description": "Der gespeicherte Token für {host} wurde abgelehnt. Bitte einen neuen Read-Token eingeben.",
+        "data": {
+          "token": "Neuer API-Read-Token"
+        }
       }
     },
     "error": {
