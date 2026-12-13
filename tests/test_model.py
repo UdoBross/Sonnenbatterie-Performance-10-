@@ -52,6 +52,11 @@ def test_integer_and_string_state_flags_are_normalized() -> None:
     assert derive({"status": {"BatteryCharging": "false", "BatteryDischarging": "0"}})["battery_state"] == "standby"
 
 
+def test_unknown_battery_state_flags_remain_unknown() -> None:
+    assert derive({"status": {"BatteryCharging": False}})["battery_state"] is None
+    assert derive({"status": {"BatteryCharging": False, "BatteryDischarging": False}})["battery_state"] == "standby"
+
+
 def test_nested_path_and_missing_fields() -> None:
     payload = {"ic_status": {"controller": {"state": "ready"}}}
     assert get_path(payload, ("ic_status", "controller", "state")) == "ready"
