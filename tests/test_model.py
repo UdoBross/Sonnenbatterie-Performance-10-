@@ -47,6 +47,11 @@ def test_numeric_helpers_do_not_treat_booleans_as_numbers() -> None:
     assert to_int("3") == 3
 
 
+def test_integer_and_string_state_flags_are_normalized() -> None:
+    assert derive({"status": {"BatteryCharging": 1}})["battery_state"] == "charging"
+    assert derive({"status": {"BatteryCharging": "false", "BatteryDischarging": "0"}})["battery_state"] == "standby"
+
+
 def test_nested_path_and_missing_fields() -> None:
     payload = {"ic_status": {"controller": {"state": "ready"}}}
     assert get_path(payload, ("ic_status", "controller", "state")) == "ready"
