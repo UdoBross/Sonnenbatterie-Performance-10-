@@ -213,6 +213,20 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         value_fn=lambda d: remaining_capacity_wh(d["status"]),
     ),
     SonnenSensorDescription(
+        key="apparent_output", name="Scheinleistung",
+        native_unit_of_measurement="VA",
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: numeric(d["status"].get("Apparent_output")),
+    ),
+    SonnenSensorDescription(
+        key="status_timestamp", name="Status Zeitstempel",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: d["status"].get("Timestamp"),
+    ),
+    SonnenSensorDescription(
         key="system_status", name="Systemstatus",
         value_fn=lambda d: (
             value.lower()
@@ -367,6 +381,24 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         value_fn=lambda d: _round(d["battery"].get("minimumcellvoltage"), 3),
     ),
     SonnenSensorDescription(
+        key="module_voltage_max", name="Modulspannung Maximum",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: _round(d["battery"].get("maximummoduledcvoltage"), 2),
+    ),
+    SonnenSensorDescription(
+        key="module_voltage_min", name="Modulspannung Minimum",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: _round(d["battery"].get("minimummoduledcvoltage"), 2),
+    ),
+    SonnenSensorDescription(
         key="system_dc_voltage", name="Batterie DC-Spannung",
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
@@ -435,6 +467,14 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         value_fn=lambda d: derive(d).get("state_of_health_pct"),
     ),
     # --- Configurations -----------------------------------------------------
+    SonnenSensorDescription(
+        key="module_capacity", name="Nennkapazität pro Batteriemodul",
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: numeric(d["configurations"].get("CM_MarketingModuleCapacity")),
+    ),
     SonnenSensorDescription(
         key="module_count", name="Anzahl Batteriemodule",
         entity_category=EntityCategory.DIAGNOSTIC,
