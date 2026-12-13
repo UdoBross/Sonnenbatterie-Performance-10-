@@ -49,7 +49,7 @@ def normalize_host(value: str) -> str:
     """Validate and normalize a local battery host, optionally with a port."""
     raw = value.strip()
     parsed = urlparse(raw if "://" in raw else f"http://{raw}")
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+    if parsed.scheme != "http" or not parsed.hostname:
         raise ValueError("Enter a valid local IP address or hostname")
     if parsed.username or parsed.password or parsed.path not in {"", "/"}:
         raise ValueError("Enter only a host/IP address and optional port")
