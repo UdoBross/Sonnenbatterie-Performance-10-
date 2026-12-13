@@ -6,12 +6,19 @@
         "description": "Connect to the local sonnenBatterie API v2. The token stays in Home Assistant.",
         "data": {
           "host": "Local IP address or hostname",
-          "token": "API read token"
+          "token": "API read token",
+          "scan_interval": "Update interval (seconds)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not reach a supported API v2 endpoint. Check host, token and firmware."
+      "invalid_host": "Enter a private LAN IP address or local hostname.",
+      "invalid_auth": "The API rejected the token. Check that JSON API read access is enabled.",
+      "forbidden": "The battery refused access to this API resource.",
+      "cannot_connect": "Could not reach the battery or validate API v2."
+    },
+    "abort": {
+      "already_configured": "This battery is already configured."
     }
   }
 }
