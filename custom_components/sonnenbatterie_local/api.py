@@ -1,102 +1,162 @@
-"""Read-only local sonnenBatterie API v2 client.
+"""Read-only client for the local sonnenBatterie JSON API v2.
 
-Endpoint paths are provisional and must be validated against anonymized
-responses from the target firmware before sensor mappings are relied upon.
+The core endpoints are based on the upstream integrations' documented API use
+and recorded responses. Optional diagnostic endpoints are best-effort because
+availability varies by model and firmware. No write method exists in this
+module.
 """
-
 from __future__ import annotations
 
-import asyncio
-import logging
 from ipaddress import ip_address
 from typing import Any
 from urllib.parse import urlparse
 
-from aiohttp import ClientError, ClientSession, ClientTimeout
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+import aiohttp
 
-_LOGGER = logging.getLogger(__name__)
+
+TIMEOUT = aiohttp.ClientTimeout(total=15)
 
 
 class SonnenApiError(Exception):
-    """Raised when the local sonnen API cannot be queried."""
+    """Base error for sonnenBatterie API failures."""
 
 
-def _is_local_host(hostname: str) -> bool:
-    """Only allow private/local destinations for token-bearing requests."""
-    normalized = hostname.rstrip(".").lower()
-    if normalized == "localhost" or normalized.endswith(".local"):
+class SonnenConnectionError(SonnenApiError):
+    """The battery cannot be reached."""
+
+
+class SonnenAuthError(SonnenApiError):
+    """The Auth-Token is missing or invalid."""
+
+
+class SonnenForbiddenError(SonnenApiError):
+    """The battery refused a request."""
+
+
+def is_local_host(hostname: str) -> bool:
+    """Return True only for LAN IPs and conventional local hostnames."""
+    host = hostname.rstrip(".").lower()
+    if host in {"localhost"} or host.endswith(".local"):
         return True
     try:
-        address = ip_address(normalized)
+        address = ip_address(host)
     except ValueError:
-        # Do not resolve arbitrary DNS names here: a .local name is accepted
-        # explicitly, everything else must be an IP address.
         return False
     return address.is_private or address.is_loopback or address.is_link_local
 
 
-class SonnenApiClient:
-    """Read-only API v2 client restricted to local HTTP(S) hosts."""
+def normalize_host(value: str) -> str:
+    """Validate and normalize a local battery host, optionally with a port."""
+    raw = value.strip()
+    parsed = urlparse(raw if "://" in raw else f"http://{raw}")
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Enter a valid local IP address or hostname")
+    if parsed.username or parsed.password or parsed.path not in {"", "/"}:
+        raise ValueError("Enter only a host/IP address and optional port")
+    if parsed.query or parsed.fragment or not is_local_host(parsed.hostname):
+        raise ValueError("The battery address must be a private LAN address")
+    return parsed.netloc
 
-    def __init__(self, hass: HomeAssistant, host: str, token: str) -> None:
-        raw_host = host.strip().rstrip("/")
-        parsed = urlparse(raw_host if "://" in raw_host else f"http://{raw_host}")
-        if parsed.scheme not in ("http", "https") or not parsed.hostname:
-            raise ValueError("Please enter a valid local HTTP(S) host or IP address")
-        if parsed.username or parsed.password or parsed.path not in ("", "/"):
-            raise ValueError("Enter only a host/IP address, optionally with a port")
-        if not _is_local_host(parsed.hostname):
-            raise ValueError("Host must be a private LAN address or local hostname")
 
-        self._hass = hass
-        self._base_url = f"{parsed.scheme}://{parsed.netloc}"
-        self._token = token
-        self._session: ClientSession = async_get_clientsession(hass)
-        self._lock = asyncio.Lock()
+class SonnenV2Api:
+    """Small async wrapper around read-only API v2 resources."""
 
-    async def async_get_data(self) -> dict[str, Any]:
-        """Probe candidate read-only v2 resources and retain returned payloads.
+    def __init__(
+        self, host: str, token: str, session: aiohttp.ClientSession
+    ) -> None:
+        self._host = normalize_host(host)
+        self._base = f"http://{self._host}/api/v2"
+        self._session = session
+        self._auth_headers = {"Auth-Token": token, "Accept": "application/json"}
 
-        These paths are intentionally treated as candidates, not as a verified
-        description of every sonnen firmware/API variant.
-        """
-        paths = {
-            "configuration": "/api/v2/configuration",
-            "status": "/api/v2/status",
-            "power_meter": "/api/v2/powermeter",
-            "battery": "/api/v2/battery",
+    @property
+    def host(self) -> str:
+        """Return the validated LAN host."""
+        return self._host
+
+    async def _request(
+        self, path: str, *, authenticated: bool = True
+    ) -> Any:
+        url = f"{self._base}/{path.lstrip('/')}"
+        headers = self._auth_headers if authenticated else {
+            "Accept": "application/json"
         }
-        result: dict[str, Any] = {"_endpoint_status": {}}
-        headers = {"Auth-Token": self._token, "Accept": "application/json"}
-
-        async with self._lock:
-            for key, path in paths.items():
+        try:
+            async with self._session.get(
+                url,
+                headers=headers,
+                timeout=TIMEOUT,
+                allow_redirects=False,
+            ) as response:
+                if response.status == 401:
+                    raise SonnenAuthError(f"Auth-Token rejected for /{path}")
+                if response.status == 403:
+                    raise SonnenForbiddenError(f"Access forbidden for /{path}")
+                if 300 <= response.status < 400:
+                    raise SonnenApiError(f"Unexpected redirect from /{path}")
+                response.raise_for_status()
                 try:
-                    async with self._session.get(
-                        f"{self._base_url}{path}",
-                        headers=headers,
-                        timeout=ClientTimeout(total=10),
-                        allow_redirects=False,
-                    ) as response:
-                        if response.status == 404:
-                            result["_endpoint_status"][key] = "not_found"
-                            continue
-                        if response.status in (401, 403):
-                            raise SonnenApiError("API rejected the token (HTTP 401/403)")
-                        if response.status in (301, 302, 307, 308):
-                            raise SonnenApiError("Unexpected redirect blocked for local API request")
-                        response.raise_for_status()
-                        payload = await response.json(content_type=None)
-                        result[key] = payload
-                        result["_endpoint_status"][key] = "ok"
-                except SonnenApiError:
-                    raise
-                except (ClientError, asyncio.TimeoutError, ValueError) as err:
-                    result["_endpoint_status"][key] = type(err).__name__
-                    _LOGGER.debug("sonnen API endpoint %s unavailable: %s", path, err)
+                    return await response.json(content_type=None)
+                except (ValueError, aiohttp.ContentTypeError) as err:
+                    raise SonnenApiError(
+                        f"Non-JSON response from /{path}"
+                    ) from err
+        except (SonnenAuthError, SonnenForbiddenError, SonnenApiError):
+            raise
+        except aiohttp.ClientResponseError as err:
+            raise SonnenApiError(
+                f"HTTP {err.status} while reading /{path}"
+            ) from err
+        except (TimeoutError, aiohttp.ClientError) as err:
+            raise SonnenConnectionError(
+                f"Cannot connect to local battery endpoint /{path}"
+            ) from err
 
-        if not any(value == "ok" for value in result["_endpoint_status"].values()):
-            raise SonnenApiError("No candidate API v2 endpoint responded successfully")
-        return result
+    async def get_status(self) -> dict[str, Any]:
+        """Read main status; upstream documents this endpoint without a token."""
+        data = await self._request("status", authenticated=False)
+        if not isinstance(data, dict):
+            raise SonnenApiError("Unexpected JSON shape from /status")
+        return data
+
+    async def get_inverter(self) -> dict[str, Any]:
+        data = await self._request("inverter")
+        if not isinstance(data, dict):
+            raise SonnenApiError("Unexpected JSON shape from /inverter")
+        return data
+
+    async def get_powermeter(self) -> list[dict[str, Any]]:
+        data = await self._request("powermeter")
+        if not isinstance(data, list):
+            raise SonnenApiError("Unexpected JSON shape from /powermeter")
+        return [item for item in data if isinstance(item, dict)]
+
+    async def get_battery(self) -> dict[str, Any]:
+        data = await self._request("battery")
+        if not isinstance(data, dict):
+            raise SonnenApiError("Unexpected JSON shape from /battery")
+        return data
+
+    async def get_configurations(self) -> dict[str, Any]:
+        data = await self._request("configurations")
+        if not isinstance(data, dict):
+            raise SonnenApiError("Unexpected JSON shape from /configurations")
+        return data
+
+    async def get_latestdata(self) -> dict[str, Any]:
+        data = await self._request("latestdata")
+        if not isinstance(data, dict):
+            raise SonnenApiError("Unexpected JSON shape from /latestdata")
+        return data
+
+    async def get_site_limits(self) -> dict[str, Any]:
+        data = await self._request("site/limits")
+        if not isinstance(data, dict):
+            raise SonnenApiError("Unexpected JSON shape from /site/limits")
+        return data
+
+    async def get_site_setpoint(self) -> dict[str, Any]:
+        data = await self._request("site/setpoint")
+        if not isinstance(data, dict):
+            raise SonnenApiError("Unexpected JSON shape from /site/setpoint")
+        return data
