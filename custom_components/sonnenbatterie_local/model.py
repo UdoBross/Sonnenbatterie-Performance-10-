@@ -48,17 +48,34 @@ def to_int(value: Any) -> int | None:
     return int(value) if value is not None else None
 
 
+def boolean(value: Any) -> bool | None:
+    """Parse boolean API values represented as bools, numbers or strings."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in {"1", "true", "on", "yes"}:
+            return True
+        if lowered in {"0", "false", "off", "no"}:
+            return False
+    return None
+
+
 def derive(data: dict[str, Any]) -> dict[str, Any]:
     """Derive battery state, installed capacity and estimated SOH."""
     status = data.get("status", {})
     battery = data.get("battery", {})
     configurations = data.get("configurations", {})
 
-    if status.get("BatteryCharging") is True:
+    charging = boolean(status.get("BatteryCharging"))
+    discharging = boolean(status.get("BatteryDischarging"))
+    if charging is True:
         battery_state = "charging"
-    elif status.get("BatteryDischarging") is True:
+    elif discharging is True:
         battery_state = "discharging"
-    elif "BatteryCharging" in status or "BatteryDischarging" in status:
+    elif charging is not None or discharging is not None:
         battery_state = "standby"
     else:
         battery_state = None
