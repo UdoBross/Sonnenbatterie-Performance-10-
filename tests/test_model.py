@@ -1,8 +1,6 @@
 """Tests for schema helpers using the recorded v2 response sample."""
 from __future__ import annotations
 
-from . import load_responses
-
 from custom_components.sonnenbatterie_local.model import (
     derive,
     get_path,
@@ -14,6 +12,8 @@ from custom_components.sonnenbatterie_local.model import (
     remaining_capacity_wh,
     to_int,
 )
+
+from . import load_responses
 
 
 def test_firmware_sample_derived_values() -> None:
