@@ -100,6 +100,12 @@ BINARY_SENSORS: tuple[SonnenBinarySensorDescription, ...] = (
         value_fn=lambda d: _as_bool(d["status"].get("dischargeNotAllowed")),
     ),
     SonnenBinarySensorDescription(
+        key="system_installed",
+        name="System installiert",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: _as_bool(d["status"].get("IsSystemInstalled")),
+    ),
+    SonnenBinarySensorDescription(
         key="generator_autostart",
         name="Generator Autostart",
         entity_category=EntityCategory.DIAGNOSTIC,
