@@ -1,0 +1,5 @@
+{
+  "name": "sonnenBatterie Local",
+  "render_readme": true,
+  "homeassistant": "2025.5.0"
+}
