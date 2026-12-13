@@ -666,7 +666,7 @@ async def async_setup_entry(
                     entity_category=EntityCategory.DIAGNOSTIC,
                     entity_registry_enabled_default=False,
                     suggested_display_precision=3 if field.startswith("kwh_") else 2,
-                    value_fn=lambda data, _identity=identity, _index=index, _field=field: _meter_value_for_identity(data, _identity, _field),
+                    value_fn=lambda data, _identity=identity, _field=field: _meter_value_for_identity(data, _identity, _field),
                 )
                 new_entities.append(
                     SonnenSensor(coordinator, description, entry.entry_id)
