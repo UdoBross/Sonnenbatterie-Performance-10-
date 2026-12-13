@@ -75,7 +75,7 @@ def derive(data: dict[str, Any]) -> dict[str, Any]:
         battery_state = "charging"
     elif discharging is True:
         battery_state = "discharging"
-    elif charging is not None or discharging is not None:
+    elif charging is False and discharging is False:
         battery_state = "standby"
     else:
         battery_state = None
