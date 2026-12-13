@@ -7,10 +7,11 @@ module.
 """
 from __future__ import annotations
 
-import aiohttp
 from ipaddress import ip_address
 from typing import Any
 from urllib.parse import urlparse
+
+import aiohttp
 
 
 TIMEOUT = aiohttp.ClientTimeout(total=15)
