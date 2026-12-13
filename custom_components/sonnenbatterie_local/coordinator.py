@@ -96,17 +96,15 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if key not in resolved:
                 continue
             value = self._optional(key, resolved[key])
-            if isinstance(value, dict):
-                if key == "configurations":
-                    self._configurations = value
-                elif key == "site_limits":
-                    self._site_limits = value
-                elif key == "site_setpoint":
-                    self._site_setpoint = value
-                else:
-                    self._latestdata = value
-            elif key == "latestdata":
-                self._latestdata = {}
+            safe_value = value if isinstance(value, dict) else {}
+            if key == "configurations":
+                self._configurations = safe_value
+            elif key == "site_limits":
+                self._site_limits = safe_value
+            elif key == "site_setpoint":
+                self._site_setpoint = safe_value
+            else:
+                self._latestdata = safe_value
 
             # Record attempts even when an optional endpoint is absent, so a
             # 404/500 does not cause a request on every poll cycle.
