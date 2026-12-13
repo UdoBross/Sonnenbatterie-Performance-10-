@@ -22,7 +22,7 @@ Copy `custom_components/sonnenbatterie_local` into your Home Assistant
 **sonnenBatterie Local** under Settings → Devices & services.
 
 Enter the battery's private LAN IP/hostname and API read token. Never publish
- the token or add it to Git.
+the token or add it to Git.
 
 ## Important compatibility note
 
