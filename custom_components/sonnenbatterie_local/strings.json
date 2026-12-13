@@ -1,0 +1,17 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "sonnenBatterie Local",
+        "description": "Connect to the local sonnenBatterie API v2. The token stays in Home Assistant.",
+        "data": {
+          "host": "Local IP address or hostname",
+          "token": "API read token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach a supported API v2 endpoint. Check host, token and firmware."
+    }
+  }
+}
