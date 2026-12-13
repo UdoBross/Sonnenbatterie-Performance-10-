@@ -83,9 +83,13 @@ interval. The integration accepts private LAN IP addresses and .local
 hostnames only; it blocks public hosts so the Auth-Token is not sent to an
 internet destination.
 
-This repository is private. HACS discovery/install behaviour for private
-repositories depends on the GitHub/HACS authentication setup; manual installation
-is available regardless.
+This repository is private. The standard HACS and Home Assistant Marketplace
+custom-repository flow requires a public GitHub repository, so it cannot install
+this private repository directly. The HACS-compatible folder structure and
+hacs.json are retained for future use, but installation while private is manual:
+copy custom_components/sonnenbatterie_local into /config/custom_components/,
+then restart Home Assistant. A separate private-repository installer using a
+scoped GitHub read token is a possible later option; it is not included here.
 
 ## Validation
 
