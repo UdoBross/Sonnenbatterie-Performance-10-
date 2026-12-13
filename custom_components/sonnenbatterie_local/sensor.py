@@ -479,14 +479,14 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         key="module_count", name="Anzahl Batteriemodule",
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d["configurations"].get("IC_BatteryModules"),
+        value_fn=lambda d: numeric(d["configurations"].get("IC_BatteryModules")),
     ),
     SonnenSensorDescription(
         key="inverter_max_power", name="Maximale Wechselrichterleistung",
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: d["configurations"].get("IC_InverterMaxPower_w"),
+        value_fn=lambda d: numeric(d["configurations"].get("IC_InverterMaxPower_w")),
     ),
     SonnenSensorDescription(
         key="installed_capacity", name="Installierte Batteriekapazität",
@@ -590,7 +590,7 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d["site_limits"].get("i_bess_storage_max_charge_limit"),
+        value_fn=lambda d: numeric(d["site_limits"].get("i_bess_storage_max_charge_limit")),
     ),
     SonnenSensorDescription(
         key="site_discharge_current_limit", name="Site Entladelimit Strom",
@@ -599,7 +599,7 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d["site_limits"].get("i_bess_storage_max_discharge_limit"),
+        value_fn=lambda d: numeric(d["site_limits"].get("i_bess_storage_max_discharge_limit")),
     ),
     SonnenSensorDescription(
         key="site_inverter_export_limit", name="Site Wechselrichter Exportlimit",
@@ -608,7 +608,7 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d["site_limits"].get("p_bess_inv_max_export_limit"),
+        value_fn=lambda d: numeric(d["site_limits"].get("p_bess_inv_max_export_limit")),
     ),
     SonnenSensorDescription(
         key="site_inverter_import_limit", name="Site Wechselrichter Importlimit",
@@ -617,7 +617,7 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d["site_limits"].get("p_bess_inv_max_import_limit"),
+        value_fn=lambda d: numeric(d["site_limits"].get("p_bess_inv_max_import_limit")),
     ),
     SonnenSensorDescription(
         key="site_grid_export_limit", name="Site Netz Exportlimit",
@@ -626,7 +626,7 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d["site_limits"].get("p_gcp_max_export_limit"),
+        value_fn=lambda d: numeric(d["site_limits"].get("p_gcp_max_export_limit")),
     ),
     SonnenSensorDescription(
         key="site_grid_import_limit", name="Site Netz Importlimit",
@@ -635,7 +635,7 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d["site_limits"].get("p_gcp_max_import_limit"),
+        value_fn=lambda d: numeric(d["site_limits"].get("p_gcp_max_import_limit")),
     ),
     SonnenSensorDescription(
         key="site_ac_setpoint", name="Site AC Sollwert",
