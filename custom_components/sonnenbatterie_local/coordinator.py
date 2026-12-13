@@ -105,6 +105,8 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     self._site_setpoint = value
                 else:
                     self._latestdata = value
+            elif key == "latestdata":
+                self._latestdata = {}
 
             # Record attempts even when an optional endpoint is absent, so a
             # 404/500 does not cause a request on every poll cycle.
