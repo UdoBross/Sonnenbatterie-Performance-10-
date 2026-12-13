@@ -54,6 +54,17 @@ async def test_diagnostics_redact_the_api_token(
 
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
+    config_entry.runtime_data.data["diagnostic_probe"] = {
+        "SerialNumber": "serial-should-not-leak",
+        "MAC": "00:11:22:33:44:55",
+        "IP_Address": "192.168.1.20",
+    }
     diagnostics = await async_get_config_entry_diagnostics(hass, config_entry)
     assert diagnostics["config"]["token"] == "**REDACTED**"
+    assert diagnostics["config"]["host"] == "**REDACTED**"
     assert diagnostics["data"]["status"]["Consumption_W"] == 336
+    assert diagnostics["data"]["diagnostic_probe"] == {
+        "SerialNumber": "**REDACTED**",
+        "MAC": "**REDACTED**",
+        "IP_Address": "**REDACTED**",
+    }
