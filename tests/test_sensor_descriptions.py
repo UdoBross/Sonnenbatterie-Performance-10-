@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from custom_components.sonnenbatterie_local.binary_sensor import BINARY_SENSORS
 from custom_components.sonnenbatterie_local.sensor import SENSORS
+
 from . import load_responses
 
 
