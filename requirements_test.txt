@@ -1,0 +1,3 @@
+# Matching Home Assistant test harness and linter.
+pytest-homeassistant-custom-component==0.13.366
+ruff==0.17.0
