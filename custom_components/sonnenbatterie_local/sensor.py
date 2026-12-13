@@ -644,7 +644,7 @@ SENSORS: tuple[SonnenSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d["site_setpoint"].get("p_bess_inv_export_import_setpoint"),
+        value_fn=lambda d: numeric(d["site_setpoint"].get("p_bess_inv_export_import_setpoint")),
     ),
 )
 
