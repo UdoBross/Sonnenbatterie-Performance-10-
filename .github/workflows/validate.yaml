@@ -10,6 +10,8 @@ jobs:
     name: Home Assistant validation
     runs-on: ubuntu-latest
     steps:
+      - name: Initialize SHA-256 Git object format
+        run: git init --object-format=sha256
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -19,6 +21,8 @@ jobs:
     name: HACS validation
     runs-on: ubuntu-latest
     steps:
+      - name: Initialize SHA-256 Git object format
+        run: git init --object-format=sha256
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -31,6 +35,8 @@ jobs:
     name: Lint and tests
     runs-on: ubuntu-latest
     steps:
+      - name: Initialize SHA-256 Git object format
+        run: git init --object-format=sha256
       - uses: actions/checkout@v4
         with:
           ref: main
