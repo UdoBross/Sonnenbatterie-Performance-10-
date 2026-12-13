@@ -26,7 +26,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
 from .coordinator import SonnenCoordinator
 from .model import (
     derive,
@@ -99,7 +98,7 @@ def _flagged(data: dict[str, Any], path: tuple[str, ...]) -> dict[str, Any] | No
 
 
 def _meter_value_for_identity(
-    data: dict[str, Any], identity: str, index: int, field: str
+    data: dict[str, Any], identity: str, field: str
 ) -> Any:
     meters = data.get("powermeter", [])
     for current_index, meter in enumerate(meters):
@@ -667,9 +666,7 @@ async def async_setup_entry(
                     entity_category=EntityCategory.DIAGNOSTIC,
                     entity_registry_enabled_default=False,
                     suggested_display_precision=3 if field.startswith("kwh_") else 2,
-                    value_fn=lambda data, _identity=identity, _index=index, _field=field: _meter_value_for_identity(
-                        data, _identity, _index, _field
-                    ),
+                    value_fn=lambda data, _identity=identity, _index=index, _field=field: _meter_value_for_identity(data, _identity, _field),
                 )
                 new_entities.append(
                     SonnenSensor(coordinator, description, entry.entry_id)
