@@ -66,10 +66,10 @@ def _mode(data: dict[str, Any]) -> str | None:
 
 
 def _battery_care(data: dict[str, Any]) -> str | None:
-    flag = data["status"].get("dischargeNotAllowed")
+    flag = _as_bool(data["status"].get("dischargeNotAllowed"))
     if flag is None:
         return None
-    return "active" if _as_bool(flag) else "inactive"
+    return "active" if flag else "inactive"
 
 
 def _as_bool(value: Any) -> bool | None:
