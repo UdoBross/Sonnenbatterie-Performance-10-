@@ -53,6 +53,7 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._latestdata_read_at: float | None = None
         self._site_limits: dict[str, Any] = {}
         self._site_setpoint: dict[str, Any] = {}
+        self._latestdata: dict[str, Any] = {}
         self._failing: set[str] = set()
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -92,18 +93,21 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ConfigEntryAuthFailed("The sonnenBatterie rejected the Auth-Token")
 
         for key in ("configurations", "site_limits", "site_setpoint", "latestdata"):
-            if key in resolved:
-                value = self._optional(key, resolved[key])
-                if isinstance(value, dict):
-                    if key == "configurations":
-                        self._configurations = value
-                        self._configurations_read_at = now
-                    elif key == "site_limits":
-                        self._site_limits = value
-                    elif key == "site_setpoint":
-                        self._site_setpoint = value
-                    else:
-                        latestdata = value
+            if key not in resolved:
+                continue
+            value = self._optional(key, resolved[key])
+            if isinstance(value, dict):
+                if key == "configurations":
+                    self._configurations = value
+                elif key == "site_limits":
+                    self._site_limits = value
+                elif key == "site_setpoint":
+                    self._site_setpoint = value
+                else:
+                    self._latestdata = value
+
+            # Record attempts even when an optional endpoint is absent, so a
+            # 404/500 does not cause a request on every poll cycle.
             if key == "configurations":
                 self._configurations_read_at = now
             elif key in {"site_limits", "site_setpoint"}:
@@ -116,7 +120,7 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "inverter": self._optional("inverter", resolved["inverter"]) or {},
             "powermeter": self._optional("powermeter", resolved["powermeter"]) or [],
             "battery": self._optional("battery", resolved["battery"]) or {},
-            "latestdata": self._optional("latestdata", resolved["latestdata"]) or {},
+            "latestdata": self._latestdata,
             "configurations": self._configurations,
             "site_limits": self._site_limits,
             "site_setpoint": self._site_setpoint,
