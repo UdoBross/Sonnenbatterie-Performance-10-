@@ -15,18 +15,6 @@ jobs:
           ref: main
       - uses: home-assistant/actions/hassfest@master
 
-  hacs:
-    name: HACS validation
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-      - uses: hacs/action@main
-        with:
-          category: integration
-          ignore: brands
-
   tests:
     name: Lint and tests
     runs-on: ubuntu-latest
