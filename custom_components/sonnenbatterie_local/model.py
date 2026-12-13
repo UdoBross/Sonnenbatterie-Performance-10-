@@ -127,5 +127,5 @@ def meter_value(
 
 
 def remaining_capacity_wh(status: dict[str, Any]) -> float | int | None:
-    """Support both observed spellings used by API integrations."""
-    return numeric(status.get("RemainingCapacity_W")) if status.get("RemainingCapacity_W") is not None else numeric(status.get("RemainingCapacity_Wh"))
+    """Return remaining stored energy in Wh, not power in W."""
+    return numeric(status.get("RemainingCapacity_Wh"))
