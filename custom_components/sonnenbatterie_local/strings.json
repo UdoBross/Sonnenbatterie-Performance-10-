@@ -9,6 +9,13 @@
           "token": "API read token",
           "scan_interval": "Update interval (seconds)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Update sonnenBatterie API token",
+        "description": "The stored token for {host} was rejected. Enter a replacement read token.",
+        "data": {
+          "token": "New API read token"
+        }
       }
     },
     "error": {
