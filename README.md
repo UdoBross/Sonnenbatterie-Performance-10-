@@ -1,44 +1,105 @@
 # sonnenbatterie_local
 
-Private Home Assistant custom integration for local sonnenBatterie API v2 access.
+Private Home Assistant custom integration for local sonnenBatterie JSON API v2 monitoring.
 
-> **Status: early development / diagnostic scaffold.** Do not use for battery control.
-> The first release is read-only. Exact endpoint and field mappings must be validated
-> against the target battery/firmware before relying on energy values.
+**Development status: 0.2.0.** The integration is read-only. No API write methods,
+buttons, selects or number controls are implemented. The exact build
+1.40.5.4514362 has not yet been tested on the owner's physical battery.
 
-## Goals
+## Scope of this combined integration
 
-- Local-only API communication (no sonnen cloud dependency).
-- Single API client and coordinator to avoid duplicate polling.
-- Sensor modules for energy flow, battery, cells, inverter and power meter.
-- Preserve diagnostics and endpoint availability information.
-- HACS-compatible repository structure.
-- Safe read-only default; control platform is intentionally not implemented yet.
+The implementation consolidates the documented sensor coverage of:
 
-## Installation (manual during development)
+- [mrpointblue/sonnenBatterie-Integration](https://github.com/mrpointblue/sonnenBatterie-Integration)
+- [Leonhard-Schwarz/ha_sonnenbatterie_v2](https://github.com/Leonhard-Schwarz/ha_sonnenbatterie_v2)
 
-Copy `custom_components/sonnenbatterie_local` into your Home Assistant
-`/config/custom_components/` directory, restart Home Assistant, then add
-**sonnenBatterie Local** under Settings → Devices & services.
+It uses a new Home Assistant domain, sonnenbatterie_local, and does not modify
+or replace either upstream integration.
 
-Enter the battery's private LAN IP/hostname and API read token. Never publish
-the token or add it to Git.
+## API resources
 
-## Important compatibility note
+| Resource | Purpose | Polling |
+| --- | --- | --- |
+| /api/v2/status | Main energy flow, SOC, battery state and operating mode | Every update |
+| /api/v2/inverter | PV values, inverter temperature, AC values | Every update |
+| /api/v2/powermeter | Meter channels, phase values and kWh counters | Every update |
+| /api/v2/battery | Battery voltage/current, cell min/max, capacity, cycles, alarms | Every update |
+| /api/v2/configurations | Firmware, module count and inverter rating | At startup, then every 10 min |
+| /api/v2/latestdata | Optional controller/BMS status and status-bit groups | Every update |
+| /api/v2/site/limits | Optional site limit readback | Every 10 min |
+| /api/v2/site/setpoint | Optional AC setpoint readback | Every 10 min |
 
-The API v2 resources and JSON keys can vary by device/firmware. This scaffold
-probes a small set of candidate read endpoints and exposes only explicitly
-mapped values. A successful connection does **not** yet prove that every sensor
-is correctly mapped. First capture anonymized API payloads from the target
-firmware and then finalize the schema. No write endpoints are called.
+The main /status request is unauthenticated in the referenced API implementation.
+Other resources use the Auth-Token HTTP header. A token is only stored in the
+Home Assistant config entry; it must never be committed to this repository.
 
-## Development
+Optional diagnostic resources can return 404/500 on models or firmware that do
+not expose them. Their failure does not disable core energy sensors. Missing
+values remain unknown; they are never replaced with zero.
 
-```bash
-python -m pytest
-```
+## Sensor coverage
 
-## Repository privacy
+- Energy flow: house consumption, PV production, grid flow/import/export,
+  battery AC power, charge/discharge split, USOC and RSOC.
+- Status: battery state, system status, operating mode, backup buffer,
+  discharge permission and flow flags.
+- Inverter: PV power/current/voltage, AC current/frequency and temperature.
+- Battery: cycles, DC voltage/current, charge/discharge current limits,
+  cell temperature and voltage min/max, Ah/Wh capacity and SOH.
+- Configuration: module count, installed capacity, inverter max power and
+  software version.
+- Power meters: dynamically discovered production/consumption channels,
+  three-phase power/current/voltage and imported/exported energy counters.
+- Optional diagnostics: BMS/controller/inverter state, status-bit groups,
+  site charge/discharge limits and AC setpoint readback.
 
-This project is intended for a **private GitHub repository**. Do not change it
-to public. Keep API tokens and battery IP-specific secrets out of commits.
+Power-meter entities are keyed by meter device ID, channel and direction rather
+than array position, so a reordered API response does not swap their readings.
+Power-meter phase and energy diagnostics are disabled by default in Home
+Assistant; enable only the entities needed for dashboards or the Energy panel.
+
+## Compatibility evidence and limits
+
+Both upstream repositories document API v2 resources. The current recorded
+sample fixture in tests/fixtures/responses.json reports DE_Software: 1.40.5
+and contains status, battery, inverter, powermeter and configurations data.
+This is useful evidence for the 1.40.5 firmware family, but it does not prove
+compatibility with the complete build string 1.40.5.4514362 or with every
+eco 10 Performance+ hardware option.
+
+The mrpointblue project explicitly lists sonnenBatterie 10 Performance+ as
+known hardware. Real-hardware validation is still required for this exact
+battery and firmware build, especially optional latestdata and site resources
+and the sensor sign conventions.
+
+## Installation during development
+
+Copy custom_components/sonnenbatterie_local into Home Assistant's
+/config/custom_components/ directory, restart Home Assistant, then use
+Settings → Devices & services → Add integration → sonnenBatterie Local.
+
+Enter the battery's private LAN IP/hostname, local API read token and polling
+interval. The integration accepts private LAN IP addresses and .local
+hostnames only; it blocks public hosts so the Auth-Token is not sent to an
+internet destination.
+
+This repository is private. HACS discovery/install behaviour for private
+repositories depends on the GitHub/HACS authentication setup; manual installation
+is available regardless.
+
+## Validation
+
+Install requirements_test.txt, then run ruff check . and pytest -q.
+
+GitHub Actions runs Ruff, pytest, Home Assistant hassfest and HACS validation.
+
+## Safety
+
+This release is read-only. The API client intentionally has no PUT, POST
+or DELETE method. Control support will be developed separately after
+read-only mappings are verified on the physical battery, with explicit opt-in,
+range validation, command timeouts and fail-safe tests.
+
+## Attribution
+
+See NOTICE.md for the upstream project references and licenses.
