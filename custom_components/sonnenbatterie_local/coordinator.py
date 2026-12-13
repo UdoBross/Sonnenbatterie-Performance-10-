@@ -20,6 +20,7 @@ from .const import (
     DEFAULT_NAME,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    LATESTDATA_MAX_AGE,
     SITE_DATA_MAX_AGE,
 )
 from .model import derive
@@ -49,6 +50,7 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._configurations: dict[str, Any] = {}
         self._configurations_read_at: float | None = None
         self._site_read_at: float | None = None
+        self._latestdata_read_at: float | None = None
         self._site_limits: dict[str, Any] = {}
         self._site_setpoint: dict[str, Any] = {}
         self._failing: set[str] = set()
@@ -66,7 +68,6 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "inverter": self.api.get_inverter(),
             "powermeter": self.api.get_powermeter(),
             "battery": self.api.get_battery(),
-            "latestdata": self.api.get_latestdata(),
         }
         now = time.monotonic()
         if (
@@ -74,6 +75,11 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             or now - self._configurations_read_at >= CONFIGURATIONS_MAX_AGE
         ):
             calls["configurations"] = self.api.get_configurations()
+        if (
+            self._latestdata_read_at is None
+            or now - self._latestdata_read_at >= LATESTDATA_MAX_AGE
+        ):
+            calls["latestdata"] = self.api.get_latestdata()
         if self._site_read_at is None or now - self._site_read_at >= SITE_DATA_MAX_AGE:
             calls["site_limits"] = self.api.get_site_limits()
             calls["site_setpoint"] = self.api.get_site_setpoint()
@@ -85,7 +91,7 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if any(isinstance(result, SonnenAuthError) for result in results):
             raise ConfigEntryAuthFailed("The sonnenBatterie rejected the Auth-Token")
 
-        for key in ("configurations", "site_limits", "site_setpoint"):
+        for key in ("configurations", "site_limits", "site_setpoint", "latestdata"):
             if key in resolved:
                 value = self._optional(key, resolved[key])
                 if isinstance(value, dict):
@@ -94,13 +100,16 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         self._configurations_read_at = now
                     elif key == "site_limits":
                         self._site_limits = value
-                    else:
+                    elif key == "site_setpoint":
                         self._site_setpoint = value
-            elif key in {"configurations", "site_limits", "site_setpoint"}:
-                continue
-
-        if "site_limits" in resolved or "site_setpoint" in resolved:
-            self._site_read_at = now
+                    else:
+                        latestdata = value
+            if key == "configurations":
+                self._configurations_read_at = now
+            elif key in {"site_limits", "site_setpoint"}:
+                self._site_read_at = now
+            elif key == "latestdata":
+                self._latestdata_read_at = now
 
         data: dict[str, Any] = {
             "status": status,
@@ -141,7 +150,7 @@ class SonnenCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return DeviceInfo(
             identifiers={(DOMAIN, self.config_entry.entry_id)},
             manufacturer="sonnen",
-            model="sonnenBatterie 10 Performance+ (reported by user; verify on device)",
+            model="sonnenBatterie 10 Performance+",
             name=DEFAULT_NAME,
             sw_version=str(firmware) if firmware is not None else None,
             configuration_url=f"http://{self.api.host}",
