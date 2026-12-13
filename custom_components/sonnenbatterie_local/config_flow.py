@@ -1,47 +1,85 @@
 """Config flow for sonnenBatterie Local."""
-
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 import voluptuous as vol
-from homeassistant import config_entries
-from homeassistant.const import CONF_HOST, CONF_TOKEN
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.const import CONF_HOST, CONF_SCAN_INTERVAL, CONF_TOKEN
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
-from .api import SonnenApiClient, SonnenApiError
-from .const import DEFAULT_READ_ONLY, DOMAIN
+from .api import (
+    SonnenApiError,
+    SonnenAuthError,
+    SonnenForbiddenError,
+    SonnenV2Api,
+    normalize_host,
+)
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, MIN_SCAN_INTERVAL
+
+_TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
-class SonnenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for sonnenBatterie Local."""
+def _schema(defaults: Mapping[str, Any]) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
+            vol.Required(CONF_TOKEN, default=defaults.get(CONF_TOKEN, "")): _TOKEN_SELECTOR,
+            vol.Optional(
+                CONF_SCAN_INTERVAL,
+                default=defaults.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            ): vol.All(vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=3600)),
+        }
+    )
+
+
+class SonnenConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up and validate a local sonnenBatterie."""
 
     VERSION = 1
 
-    async def async_step_user(self, user_input=None) -> FlowResult:
-        errors = {}
-        if user_input is not None:
-            host = user_input[CONF_HOST].strip()
-            await self.async_set_unique_id(host.lower())
-            self._abort_if_unique_id_configured()
-            client = None
-            try:
-                client = SonnenApiClient(self.hass, host, user_input[CONF_TOKEN])
-                await client.async_get_data()
-            except (SonnenApiError, ValueError):
-                errors["base"] = "cannot_connect"
-            finally:
-                # The shared Home Assistant aiohttp session is not closed here.
-                client = None
-
-            if not errors:
-                return self.async_create_entry(
-                    title=f"sonnenBatterie ({host})",
-                    data={**user_input, CONF_HOST: host, "read_only": DEFAULT_READ_ONLY},
-                )
-
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_HOST): str,
-                vol.Required(CONF_TOKEN): str,
-            }
+    async def _async_validate(self, data: Mapping[str, Any]) -> dict[str, str]:
+        api = SonnenV2Api(
+            data[CONF_HOST],
+            data[CONF_TOKEN],
+            async_get_clientsession(self.hass),
         )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        try:
+            # /status is intentionally queried without Auth-Token.
+            await api.get_status()
+            # /configurations is token-protected and validates the read token.
+            await api.get_configurations()
+        except SonnenAuthError:
+            return {"base": "invalid_auth"}
+        except SonnenForbiddenError:
+            return {"base": "forbidden"}
+        except (SonnenApiError, ValueError):
+            return {"base": "cannot_connect"}
+        return {}
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                user_input[CONF_HOST] = normalize_host(user_input[CONF_HOST])
+            except ValueError:
+                errors["base"] = "invalid_host"
+            if not errors:
+                await self.async_set_unique_id(user_input[CONF_HOST].lower())
+                self._abort_if_unique_id_configured()
+                if not (errors := await self._async_validate(user_input)):
+                    return self.async_create_entry(
+                        title=f"sonnenBatterie ({user_input[CONF_HOST]})",
+                        data=user_input,
+                    )
+        return self.async_show_form(
+            step_id="user", data_schema=_schema(user_input or {}), errors=errors
+        )
