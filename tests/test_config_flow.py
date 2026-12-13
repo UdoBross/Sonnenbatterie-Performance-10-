@@ -43,3 +43,17 @@ async def test_user_flow_rejects_unreachable_status_endpoint(
     result = await hass.config_entries.flow.async_configure(result["flow_id"], ENTRY_DATA)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
+
+async def test_reauth_accepts_replacement_token(
+    hass: HomeAssistant, battery: AiohttpClientMocker, config_entry
+) -> None:
+    result = await config_entry.start_reauth_flow(hass)
+    assert result["step_id"] == "reauth_confirm"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], { "token": "replacement-token" }
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert config_entry.data["token"] == "replacement-token"
